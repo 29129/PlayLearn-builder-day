@@ -18,11 +18,12 @@ create table if not exists public.generation_quota (
 );
 alter table public.generation_quota enable row level security;
 revoke all on public.generation_quota from anon, authenticated;
+grant select,insert,update on public.generation_quota to service_role;
 create or replace function public.reserve_generation()
-returns boolean language plpgsql security definer set search_path=public as $$
+returns boolean language plpgsql security invoker set search_path='' as $$
 declare n integer;
 begin
- insert into generation_quota(window_start,requests) values(date_trunc('hour',now()),1)
+ insert into public.generation_quota(window_start,requests) values(date_trunc('hour',now()),1)
  on conflict(window_start) do update set requests=generation_quota.requests+1
  where generation_quota.requests < 60 returning requests into n;
  return n is not null;
